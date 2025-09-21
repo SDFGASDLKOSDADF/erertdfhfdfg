@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dziennik Kosmos</title>
+<style>
+:root {
+  --sidebar-bg:#0f1724;
+  --panel-bg:#fff;
+  --muted:#8b99a8;
+  --accent:#6b46ff;
+  --card:#f7fafc;
+  --border:rgba(15,23,42,0.06);
+  --text:#0f172a;
+  font-family: Inter,'Segoe UI',Roboto,Arial,sans-serif;
+}
+body{margin:0;background:#f3f6f9;color:var(--text);}
+.app{display:flex;min-height:100vh;}
+.sidebar{width:260px;background:var(--sidebar-bg);color:#e6eef6;padding:22px 16px;display:flex;flex-direction:column;}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.logo{width:36px;height:36px;border-radius:6px;background:#ffffff22;display:flex;align-items:center;justify-content:center;font-weight:700;}
+.userbox h3{margin:0;font-size:15px;}
+.userbox p{margin:4px 0 0;font-size:12px;color:#a8b3c3;}
+.userbox button{margin-top:8px;width:100%;background:#ffffff10;border:none;color:#fff;padding:6px;border-radius:6px;cursor:pointer;}
+.nav{margin-top:6px;flex:1;overflow:auto;}
+.nav a{display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;color:inherit;text-decoration:none;margin-bottom:6px;cursor:pointer;}
+.nav a.active{background:#ffffff0f;}
+.icon{width:28px;height:28;border-radius:6px;background:#ffffff10;display:inline-flex;align-items:center;justify-content:center;}
+.main{flex:1;padding:20px;overflow-y:auto;}
+.header{display:flex;align-items:center;justify-content:space-between;}
+.title{font-size:22px;font-weight:700;}
+.top-right{display:flex;align-items:center;gap:12px;position:relative;}
+.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#f6d365,#fda085);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;}
+.avatar img{width:36px;height:36px;object-fit:cover;}
+.content{margin-top:16px;}
+.card{background:var(--panel-bg);border-radius:12px;padding:16px;box-shadow:0 1px 0 rgba(15,23,42,0.03);border:1px solid var(--border);margin-bottom:16px;}
+input[type=text],select,input[type=time],input[type=date]{padding:6px;border:1px solid #ddd;border-radius:6px;width:100%;}
+button{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;}
+.list-item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:#fbfdff;border:1px solid var(--border);margin-bottom:8px;}
+.btn-ghost{background:transparent;border:1px solid var(--border);padding:6px 8px;border-radius:6px;cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">DK</div><div style="font-weight:700">Dziennik Kosmos</div></div>
+    <div class="userbox">
+      <h3 id="username"></h3>
+      <p id="schoolname"></p>
+      <button onclick="editProfile()">Edytuj dane</button>
+    </div>
+    <nav class="nav">
+      <a class="active" data-tab="tablica" onclick="openTab(event)"><span class="icon">🏠</span>Tablica</a>
+      <a data-tab="oceny" onclick="openTab(event)"><span class="icon">📝</span>Oceny</a>
+      <a data-tab="frekwencja" onclick="openTab(event)"><span class="icon">📊</span>Frekwencja</a>
+      <a data-tab="planzajec" onclick="openTab(event)"><span class="icon">📅</span>Plan zajęć</a>
+    </nav>
+  </aside>
+  <main class="main">
+    <div class="header">
+      <div class="title" id="pagetitle">Tablica</div>
+      <div class="top-right">
+        <div class="avatar" id="avatar"><img id="avatarImg" src=""/></div>
+        <input type="file" id="avatarUpload" accept="image/*" style="display:none"/>
+      </div>
+    </div>
+    <div class="content" id="contentArea"></div>
+  </main>
+</div>
+
+<script>
+const STORAGE_KEY='dk_state';
+let state=JSON.parse(localStorage.getItem(STORAGE_KEY))||{
+  user:{name:'Twoje Imię i Nazwisko',school:'Edytuj Nazwę Szkoły',avatar:'',email:''},
+  announcements:[{text:'Witaj! To jest tablica.'}],
+  grades:[],
+  attendance:[],
+  schedule:[]
+};
+
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}
+function applyUser(){
+  document.getElementById('username').innerText=state.user.name;
+  document.getElementById('schoolname').innerText=state.user.school;
+  document.getElementById('avatarImg').src=state.user.avatar||'';
+}
+applyUser();
+
+function editProfile(){
+  const name=prompt('Twoje imię i nazwisko',state.user.name);
+  if(name!==null) state.user.name=name;
+  const school=prompt('Szkoła',state.user.school);
+  if(school!==null) state.user.school=school;
+  save(); applyUser(); renderCurrentTab();
+}
+
+document.getElementById('avatar').addEventListener('click',()=>{
+  document.getElementById('avatarUpload').click();
+});
+document.getElementById('avatarUpload').addEventListener('change',e=>{
+  const file=e.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{state.user.avatar=e.target.result; save(); applyUser();}
+  reader.readAsDataURL(file);
+});
+
+let currentTab='tablica';
+function openTab(e){
+  currentTab=e.currentTarget.dataset.tab;
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.remove('active'));
+  e.currentTarget.classList.add('active');
+  document.getElementById('pagetitle').innerText=currentTab.charAt(0).toUpperCase()+currentTab.slice(1);
+  renderCurrentTab();
+}
+
+function renderCurrentTab(){
+  if(currentTab==='tablica') renderTablica();
+  else if(currentTab==='oceny') renderOceny();
+  else if(currentTab==='frekwencja') renderFrekwencja();
+  else if(currentTab==='planzajec') renderPlan();
+}
+
+// --- TABLICA ---
+function renderTablica(){
+  let html='<div class="card"><h3>Tablica</h3>';
+  state.announcements.forEach((a,i)=>{
+    html+=`<div class="list-item"><input type="text" value="${a.text}" oninput="updateAnn(${i},this.value)"/></div>`;
+  });
+  html+='<button onclick="addAnn()">Dodaj wpis</button></div>';
+  document.getElementById('contentArea').innerHTML=html;
+}
+function updateAnn(i,val){state.announcements[i].text=val; save();}
+function addAnn(){state.announcements.push({text:''}); save(); renderTablica();}
+
+// --- OCENY ---
+function renderOceny(){
+  let html='<div class="card"><h3>Oceny</h3>';
+  state.grades.forEach((g,i)=>{
+    html+=`<div class="list-item"><input type="text" value="${g.subject}" oninput="updateGradeSubj(${i},this.value)"/> : <input type="text" value="${g.values.join(',')}" oninput="updateGradeVals(${i},this.value)"/></div>`;
+  });
+  html+='<button onclick="addGrade()">Dodaj ocenę</button></div>';
+  document.getElementById('contentArea').innerHTML=html;
+}
+function updateGradeSubj(i,val){state.grades[i].subject=val; save();}
+function updateGradeVals(i,val){state.grades[i].values=val.split(',').map(x=>x.trim()); save();}
+function addGrade(){state.grades.push({subject:'',values:[]}); save(); renderOceny();}
+
+// --- FREKWENCJA ---
+function renderFrekwencja(){
+  let html='<div class="card"><h3>Frekwencja</h3>';
+  state.attendance.forEach((a,i)=>{
+    html+=`<div class="list-item"><input type="date" value="${a.date}" oninput="updateAttDate(${i},this.value)"/> <input type="text" value="${a.subject}" oninput="updateAttSubj(${i},this.value)"/> <input type="text" value="${a.status}" oninput="updateAttStatus(${i},this.value)"/></div>`;
+  });
+  html+='<button onclick="addAtt()">Dodaj wpis</button></div>';
+  document.getElementById('contentArea').innerHTML=html;
+}
+function updateAttDate(i,val){state.attendance[i].date=val; save();}
+function updateAttSubj(i,val){state.attendance[i].subject=val; save();}
+function updateAttStatus(i,val){state.attendance[i].status=val; save();}
+function addAtt(){state.attendance.push({date:'',subject:'',status:''}); save(); renderFrekwencja();}
+
+// --- PLAN ZAJĘĆ ---
+function renderPlan(){
+  let html='<div class="card"><h3>Plan zajęć</h3>';
+  state.schedule.forEach((s,i)=>{
+    html+=`<div class="list-item"><input type="text" value="${s.day}" oninput="updatePlanDay(${i},this.value)"/> <input type="time" value="${s.time}" oninput="updatePlanTime(${i},this.value)"/> <input type="text" value="${s.subject}" oninput="updatePlanSubj(${i},this.value)"/> <input type="text" value="${s.teacher}" oninput="updatePlanTeacher(${i},this.value)"/></div>`;
+  });
+  html+='<button onclick="addPlan()">Dodaj lekcję</button></div>';
+  document.getElementById('contentArea').innerHTML=html;
+}
+function updatePlanDay(i,val){state.schedule[i].day=val; save();}
+function updatePlanTime(i,val){state.schedule[i].time=val; save();}
+function updatePlanSubj(i,val){state.schedule[i].subject=val; save();}
+function updatePlanTeacher(i,val){state.schedule[i].teacher=val; save();}
+function addPlan(){state.schedule.push({day:'',time:'',subject:'',teacher:''}); save(); renderPlan();}
+
+// initial
+renderCurrentTab();
+</script>
+</body>
+</html>
