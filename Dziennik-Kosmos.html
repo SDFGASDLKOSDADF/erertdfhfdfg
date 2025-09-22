@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dziennik Kosmos</title>
+  <style>
+    :root{
+      --sidebar-bg:#0b2a45;
+      --primary:#0077d6;
+      --bg:#f4f7fb;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --border:#e6eef6;
+      --accent:#0b84ff;
+      font-family: Inter, Roboto, system-ui, -apple-system, 'Segoe UI', Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:#0f1724}
+    .app{display:flex;min-height:100vh}
+
+    /* SIDEBAR */
+    .sidebar{width:260px;background:linear-gradient(180deg,var(--sidebar-bg),#072036);color:#eaf6ff;padding:20px;display:flex;flex-direction:column}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+    .logo{width:46px;height:46;border-radius:10px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+    .brand-title{font-weight:700;font-size:15px}
+    .brand-actions{margin-left:auto;display:flex;gap:6px}
+    .brand-edit{background:transparent;border:1px solid rgba(255,255,255,0.06);color:inherit;padding:6px 8px;border-radius:8px;cursor:pointer}
+
+    .userbox{margin-bottom:14px}
+    .userbox h3{margin:0;font-size:15px}
+    .userbox p{margin:6px 0 0;font-size:12px;color:rgba(255,255,255,0.8)}
+    .user-actions{display:flex;gap:8px;margin-top:10px}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:6px 8px;border-radius:8px;color:inherit;cursor:pointer}
+
+    .nav{margin-top:8px;overflow:auto}
+    .nav a{display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;color:rgba(255,255,255,0.95);text-decoration:none;margin-bottom:6px;font-size:15px;cursor:pointer}
+    .nav a.active{background:rgba(255,255,255,0.06);border-left:3px solid var(--accent);padding-left:9px}
+    .nav a svg{width:18px;height:18px;flex-shrink:0}
+
+    /* MAIN */
+    .main{flex:1;padding:20px 24px;display:flex;flex-direction:column}
+    .topbar{display:flex;align-items:center;justify-content:space-between}
+    .diary-and-meta{display:flex;align-items:center;gap:12px}
+    .diary{font-size:18px;font-weight:700}
+    .meta{color:var(--muted);font-size:13px}
+    .top-actions{display:flex;align-items:center;gap:10px}
+    .search{padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:#fff}
+    .avatar{width:40px;height:40;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#071133;background:linear-gradient(135deg,#f6d365,#fda085)}
+
+    .page{display:grid;grid-template-columns:1fr 360px;gap:18px;margin-top:16px}
+    .left{display:flex;flex-direction:column;gap:12px}
+    .card{background:var(--card);border-radius:12px;padding:16px;border:1px solid var(--border);box-shadow:0 1px 0 rgba(11,26,45,0.03)}
+    h3{margin:0 0 10px;font-size:16px}
+    .muted{color:var(--muted)}
+
+    /* lists/tables */
+    ul.list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+    .list-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:8px;border:1px solid #f1f5f9;background:#fbfdff}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;text-align:left;border-bottom:1px solid #f1f5f9}
+    th{color:var(--muted);font-weight:600}
+
+    .controls{display:flex;gap:8px;justify-content:flex-end}
+    .btn{background:var(--primary);color:#fff;padding:8px 12px;border-radius:8px;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+    .btn.alt{background:transparent;border:1px solid var(--border);color:var(--muted)}
+    .small{font-size:13px;color:var(--muted)}
+
+    /* modal */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.45);z-index:999}
+    .modal.show{display:flex}
+    .modal-card{width:720px;max-width:95%;background:#fff;border-radius:12px;padding:18px;border:1px solid var(--border)}
+    .form-row{display:flex;gap:8px;margin-bottom:8px}
+    .form-row .col{flex:1}
+    input[type=text],input[type=time],input[type=date],textarea,select{width:100%;padding:8px;border:1px solid #e8f0fb;border-radius:8px}
+    textarea{min-height:80px}
+
+    .small-btn{padding:6px 8px;border-radius:6px}
+
+    /* responsive */
+    @media(max-width:1000px){.page{grid-template-columns:1fr}.sidebar{display:none}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo" id="brandLogo">DK</div>
+        <div>
+          <div class="brand-title" id="brandName">Dziennik Kosmos</div>
+          <div class="small muted" id="brandSubtitle">Dziennik elektroniczny</div>
+        </div>
+        <div class="brand-actions"><button class="brand-edit" onclick="editBrand()">Edytuj</button></div>
+      </div>
+
+      <div class="userbox">
+        <h3 id="userName">Twoje Imię i Nazwisko</h3>
+        <div class="small muted" id="userSchool">Edytuj Nazwę Szkoły</div>
+        <div class="user-actions"><button class="btn-ghost" onclick="openProfile()">Profil</button><button class="btn-ghost" onclick="resetDemo()">Reset</button></div>
+      </div>
+
+      <nav class="nav">
+        <a class="active" data-tab="tablica" onclick="navTo(event)"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Tablica</a>
+        <a data-tab="oceny" onclick="navTo(event)"><svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21 16.54 13.97 22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24 7.46 13.97 5.82 21z"/></svg>Oceny</a>
+        <a data-tab="plan" onclick="navTo(event)"><svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-1.99.9-1.99 2L3 20c0 1.1.89 2 1.99 2H19c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM19 20H5V9h14v11z"/></svg>Plan zajęć</a>
+        <a data-tab="frekwencja" onclick="navTo(event)"><svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zM8 11c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Frekwencja</a>
+        <a data-tab="uwagi" onclick="navTo(event)"><svg viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zM12 16v2h0v-2zm0-6v4h0V10z"/></svg>Uwagi</a>
+        <div style="margin-top:8px;border-top:1px solid rgba(255,255,255,0.03);padding-top:8px">
+          <a data-tab="szkola" onclick="navTo(event)"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>Szkoła</a>
+          <a data-tab="podreczniki" onclick="navTo(event)"><svg viewBox="0 0 24 24"><path d="M3 3h18v2H3zM3 7h18v2H3zM3 11h18v8H3z"/></svg>Podręczniki</a>
+        </div>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="diary-and-meta"><div class="diary" id="diaryTitle">Dziennik Kosmos</div><div class="meta" id="metaInfo">Dziennik elektroniczny</div></div>
+        <div class="top-actions"><input class="search" placeholder="Szukaj..."/><div class="avatar" id="avatar">TI</div></div>
+      </div>
+
+      <div class="page">
+        <div class="left" id="leftCol">
+          <!-- Tab content will render here -->
+        </div>
+        <aside>
+          <div class="card">
+            <h3>Informacje</h3>
+            <div class="small muted" style="margin-bottom:8px">Szybkie akcje</div>
+            <div class="controls"><button class="btn" onclick="openProfile()">Profil</button><button class="btn alt" onclick="exportData()">Eksport</button></div>
+            <hr style="margin:12px 0;border:none;border-top:1px solid #f1f7fb"/>
+            <div class="small muted">Nauczyciele</div>
+            <div id="teacherList" style="margin-top:8px"></div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="modal"><div class="modal-card" id="modalCard"></div></div>
+
+  <script>
+    const KEY='dziennik_kosmos_v1';
+    const demo = {
+      brandName: 'Dziennik Kosmos',
+      diaryTitle: 'Dziennik Kosmos',
+      user: {name:'Twoje Imię i Nazwisko',school:'Edytuj Nazwę Szkoły',email:'',avatar:null},
+      teachers:[],
+      announcements:[],
+      grades:[],
+      schedule:[],
+      attendance:[],
+      notes:[],
+      books:[]
+    };
+
+    function load(){const raw=localStorage.getItem(KEY);if(raw){try{return JSON.parse(raw);}catch(e){return JSON.parse(JSON.stringify(demo))}}return JSON.parse(JSON.stringify(demo))}
+    let state = load();
+    function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+
+    // apply globals
+    function applyGlobal(){document.getElementById('brandName').innerText=state.brandName;document.getElementById('diaryTitle').innerText=state.diaryTitle;document.getElementById('userName').innerText=state.user.name;document.getElementById('userSchool').innerText=state.user.school;renderTeachers();renderCurrentTab();renderAvatar();}
+    function renderAvatar(){const el=document.getElementById('avatar');if(state.user.avatar){el.style.backgroundImage=`url(${state.user.avatar})`;el.style.backgroundSize='cover';el.innerText=''}else{el.style.backgroundImage='';el.innerText=initials(state.user.name)} }
+    function initials(n){return (n||'').split(' ').map(s=>s[0]||'').slice(0,2).join('').toUpperCase()}
+    applyGlobal();
+
+    // nav
+    function navTo(e){document.querySelectorAll('.nav a').forEach(a=>a.classList.remove('active'));e.currentTarget.classList.add('active');const tab=e.currentTarget.dataset.tab;renderTab(tab)}
+
+    function renderCurrentTab(){// find active
+      const act=document.querySelector('.nav a.active');const tab=act?act.dataset.tab:'tablica';renderTab(tab)}
+
+    function renderTab(tab){const left=document.getElementById('leftCol');if(tab==='tablica')left.innerHTML=renderAnnouncements();else if(tab==='oceny')left.innerHTML=renderGrades();else if(tab==='plan')left.innerHTML=renderSchedule();else if(tab==='frekwencja')left.innerHTML=renderAttendance();else if(tab==='uwagi')left.innerHTML=renderNotes();else if(tab==='szkola')left.innerHTML=renderSchool();else if(tab==='podreczniki')left.innerHTML=renderBooks();else left.innerHTML='<div class="card"><h3>Brak zawartości</h3></div>'}
+
+    // Renderers
+    function renderAnnouncements(){return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Ogłoszenia</h3><div class="controls"><button class="btn" onclick="openAddAnnouncement()">Dodaj</button></div></div>${state.announcements.length?`<ul class="list">${state.announcements.map(a=>`<li class="list-item" data-id="${a.id}"><div>${a.text}</div><div><button class="btn alt small-btn" onclick="openEditAnnouncement(${a.id})">Edytuj</button> <button class="btn alt small-btn" onclick="deleteAnnouncement(${a.id})">Usuń</button></div></li>`).join('')}</ul>`:'<div class="muted">Brak ogłoszeń. Dodaj pierwsze ogłoszenie.</div>'}</div>`}
+
+    function renderGrades(){return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Oceny</h3><div class="controls"><button class="btn" onclick="openAddGrade()">Dodaj</button></div></div>${state.grades.length?`<table><thead><tr><th>Przedmiot</th><th>Oceny</th><th></th></tr></thead><tbody>${state.grades.map(g=>`<tr data-id="${g.id}"><td>${g.subject}</td><td>${g.values.join(', ')}</td><td><button class="btn alt small-btn" onclick="openEditGrade(${g.id})">Edytuj</button> <button class="btn alt small-btn" onclick="deleteGrade(${g.id})">Usuń</button></td></tr>`).join('')}</tbody></table>`:'<div class="muted">Brak ocen. Dodaj przedmiot.</div>'}</div>`}
+
+    function renderSchedule(){return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Plan zajęć</h3><div class="controls"><button class="btn" onclick="openAddLesson()">Dodaj</button></div></div>${state.schedule.length?state.schedule.map(s=>`<div class="list-item" data-id="${s.id}"><div><strong>${s.day} ${s.time}</strong><div class="small muted">${s.subject} — ${s.teacher||'Brak nauczyciela'}</div></div><div><button class="btn alt small-btn" onclick="openEditLesson(${s.id})">Edytuj</button> <button class="btn alt small-btn" onclick="deleteLesson(${s.id})">Usuń</button></div></div>`).join(''):'<div class="muted">Plan pusty — dodaj lekcje.</div>'}</div>`}
+
+    function renderAttendance(){return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Frekwencja</h3><div class="controls"><button class="btn" onclick="openAddAttendance()">Dodaj</button></div></div>${state.attendance.length?state.attendance.map(a=>`<div class="list-item" data-id="${a.id}"><div><strong>${a.date} ${a.time}</strong><div class="small muted">${a.subject} — ${a.student}</div></div><div>${a.status}<div style="margin-top:6px"><button class="btn alt small-btn" onclick="openEditAttendance(${a.id})">Edytuj</button> <button class="btn alt small-btn" onclick="deleteAttendance(${a.id})">Usuń</button></div></div></div>`).join(''):'<div class="muted">Brak wpisów frekwencji.</div>'}</div>`}
+
+    function renderNotes(){return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Uwagi</h3><div class="controls"><button class="btn" onclick="openAddNote()">Dodaj</button></div></div>${state.notes.length?state.notes.map(n=>`<div class="list-item" data-id="${n.id}"><div>${n.text}</div><div><button class="btn alt small-btn" onclick="openEditNote(${n.id})">Edytuj</button> <button class="btn alt small-btn" onclick="deleteNote(${n.id})">Usuń</button></div></div>`).join(''):'<div class="muted">Brak uwag.</div>'}</div>`}
+
+    function renderSchool(){return `<div class="card"><h3>Szkoła</h3><div><b>Nazwa:</b> ${state.user.school}</div><div style="margin-top:6px"><b>Kontakt:</b> ${state.user.email||'Brak'}</div><div style="margin-top:10px" class="controls"><button class="btn" onclick="openProfile()">Edytuj</button></div></div>`}
+
+    function renderBooks(){return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Podręczniki</h3><div class="controls"><button class="btn" onclick="openAddBook()">Dodaj</button></div></div>${state.books.length?state.books.map(b=>`<div class="list-item"><div><b>${b.title}</b><div class="small muted">${b.author||''}</div></div><div><button class="btn alt small-btn" onclick="deleteBook(${b.id})">Usuń</button></div></div>`).join(''):'<div class="muted">Brak podręczników.</div>'}</div>`}
+
+    function renderTeachers(){const t=document.getElementById('teacherList');t.innerHTML='';if(state.teachers.length===0){t.innerHTML='<div class="small muted">Brak nauczycieli</div>';return;}state.teachers.forEach((tea,i)=>{const div=document.createElement('div');div.className='small muted';div.style.marginTop='6px';div.innerHTML=`${tea} <button class="btn alt small-btn" style="float:right" onclick="removeTeacher(${i})">Usuń</button>`;t.appendChild(div)})}
+
+    // initial
+    renderCurrentTab();
+
+    // ---------- modal helpers ----------
+    function showModal(html){document.getElementById('modalCard').innerHTML=html;document.getElementById('modal').classList.add('show');}
+    function closeModal(){document.getElementById('modal').classList.remove('show');}
+
+    // brand edit
+    function editBrand(){showModal(`<h3>Edytuj nagłówek</h3><div class="form-row"><div class="col"><input id="brandNameIn" type="text" value="${state.brandName}"/></div></div><div class="form-row"><div class="col"><input id="diaryTitleIn" type="text" value="${state.diaryTitle}"/></div></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="saveBrand()">Zapisz</button><button class="btn alt" onclick="closeModal()">Anuluj</button></div>`)}
+    function saveBrand(){state.brandName=document.getElementById('brandNameIn').value||state.brandName;state.diaryTitle=document.getElementById('diaryTitleIn').value||state.diaryTitle;applyGlobal();save();closeModal()}
+
+    // profile + avatar upload
+    function openProfile(){showModal(`<h3>Profil użytkownika</h3><div class="form-row"><div class="col"><input id="p_name" type="text" value="${state.user.name}" placeholder="Imię i nazwisko"/></div></div><div class="form-row"><div class="col"><input id="p_school" type="text" value="${state.user.school}" placeholder="Nazwa szkoły"/></div></div><div class="form-row"><div class="col"><input id="p_email" type="text" value="${state.user.email||''}" placeholder="Email"/></div></div><div class="form-row"><div class="col"><label class="small">Zmień zdjęcie profilowe</label><input id="p_avatar" type="file" accept="image/*"/></div></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="saveProfile()">Zapisz</button><button class="btn alt" onclick="closeModal()">Anuluj</button></div>`);
+      // attach change listener
+      setTimeout(()=>{const inp=document.getElementById('p_avatar');if(inp){inp.addEventListener('change',handleAvatar)}} ,50);
+    }
+    function handleAvatar(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{state.user.avatar=ev.target.result;} ;r.readAsDataURL(f)}
+    function saveProfile(){state.user.name=document.getElementById('p_name').value||state.user.name;state.user.school=document.getElementById('p_school').value||state.user.school;state.user.email=document.getElementById('p_email').value||state.user.email;save();applyGlobal();closeModal()}
+
+    // Announcements CRUD
+    function openAddAnnouncement(){showModal(`<h3>Dodaj ogłoszenie</h3><textarea id="annText"></textarea><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="addAnnouncement()">Dodaj</button><button class="btn alt" onclick="closeModal()">Anuluj</button></div>`)}
+    function addAnnouncement(){const v=document.getElementById('annText').value.trim();if(v){state.announcements.push({id:Date.now(),text:v});save();renderTab('tablica');closeModal()}}
+    function openEditAnnouncement(id){const a=state.announcements.find(x=>x.id===id);showModal(`<h3>Edytuj ogłoszenie</h3><textarea id="annText">${a.text}</textarea><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="saveAnnouncement(${id})">Zapisz</button><button class="btn alt" onclick="closeModal()">Anuluj</button></div>`)}
+    function saveAnnouncement(id){const v=document.getElementById('annText').value.trim();const a=state.announcements.find(x=>x.id===id);if(a){a.text=v;save();renderTab('tablica');closeModal()}}
+    function deleteAnnouncement(id){if(confirm('Usunąć ogłoszenie?')){state.announcements=state.announcements.filter(x=>x.id!==id);save();renderTab('tablica')}}
+
+    // Grades CRUD
+    function openAddGrade(){showModal(`<h3>Dodaj przedmiot i oceny</h3><input id="g_subj" placeholder="Przedmiot"/><input id="g_vals" placeholder="Oceny oddzielone przecinkami"/><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="addGrade()">Dodaj</button><button class="btn alt" onclick="closeModal()">Anuluj</button></div>`)}
+    function addGrade(){const subj=document.getElementById('g_subj').value.trim();const vals=document.getElementById('g_vals').value.split(',').map(s=>s.trim()).filter(Boolean);if(subj){state.grades.push({id:Date.now(),subject:subj,values:vals});save();renderTab('oceny');closeModal()}}
+    function openEditGrade(id){const g=state.grades.find(x=>x.id===id);showModal(`<h3>Edytuj oceny</h3><input id="g_subj" value="${g.subject}"/><input id="g_vals" value="${g.values.join(', ')}"/><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="saveGrade(${id})">Zapisz</button><button class="btn alt" onclick="closeModal()">Anuluj</button></div>`)}
+    function saveGrade(id){const g=state.grades.find(x=>x.id===id);g.subject=document.getElementById('g_subj').value;g.values=document.getElementById('g_vals').value.split(',').map(s=>s.trim()).filter(Boolean);save();renderTab('oceny');closeModal()}
+    function deleteGrade(id){if(confirm('Usunąć przedmiot?')){state.grades=state.grades.filter(x=>x.id!==id);save();renderTab('oceny')}}
+
+    // Schedule CRUD
+    function openAddLesson(){showModal(`<h3>Dodaj lekcję</h3><div class="form-row"><div class="col"><input id="sch_day" placeholder="Dzień (Pon, Wt...)"/></div><div class="col"><input id="sch_time" type="time" value="07:30"/></div></div><input id="sch_sub" placeholder="Przedmiot" style="margin-bottom:8px"/><input id="sch_teacher" placeholder="Nauczyciel"/><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn" onclick="addLesson()">Dodaj</button><button class="btn alt" onclick="closeModal()">Anuluj</button></div>`)}
+    function addLesson(){const day=document.getElementById('sch_day').value.trim();const time=document.getElementById('sch_time').value||'07:30';const subj=document.getElementById('sch_sub').value.trim();const teacher=document.getElementById('sch_teacher').value.trim();if(subj){state.schedule.push({id:Date.now(),day,time,subject:subj,teacher});save();renderTab('plan');closeModal()}}
+    function openEditLesson(id){const s=state.schedule.find(x=>x.id===id);showModal(`<h3>Edytuj lekcję</h3><div class="form-row"><div class="col"><input id="sch_day" value="${s.day}"/></div><div class="col"><input id="sch_time" type="time" value="${s.time}"/></div></div><input id="sch_sub" value="${s.subject}" style="margin-bottom:8px"/><input id="sch_teacher" value="${s.teacher}"/><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn" onclick="saveLesson(${id})">Zapisz</button><button class="btn alt" onclick="closeModal()">Anuluj</button></div>`)}
+    function saveLesson(id){const s=state.schedule.find(x=>x.id===id);s.day=document.getElementById('sch_day').value;s.time=document.getElementById('sch_time').value;s.subject=document.getElementById('sch_sub').value;s.teacher=document.getElementById('sch_teacher').value;save();renderTab('plan');closeModal()}
+    function deleteLesson(id){if(confirm('Usuń lekcję?')){state.schedule=state.schedule.filter(x=>x.id!==id);save();renderTab('plan')}}
+
+    // Attendance CRUD
+    function openAddAttendance(){showModal(`<h3>Dodaj wpis frekwencji</h3><div class="form-row"><div class="col"><input id="att_date" type="date" value="${new Date().toISOString().slice(0,10)}"/></div><div class="col"><input id="att_time" type="time" value="08:00"/></div></div><input id="att_sub" placeholder="Przedmiot" style="margin-bottom:8px"/><select id="att_status"><option>Obecny</option><option>Nieobecny</option><option>Spóźniony</option></select><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn" onclick="addAttendance()">Dodaj</button><button class="btn alt" onclick="closeModal()">Anuluj</button></div>`)}
+    function addAttendance(){const date=document.getElementById('att_date').value;const time=document.getElementById('att_time').value||'08:00';const subj=document.getElementById('att_sub').value;const status=document.getElementById('att_status').value;state.attendance.push({id:Date.now(),date,time,subject:subj,status,student:state.user.name});save();renderTab('frekwencja');closeModal()}
+    function openEditAttendance(id){const a=state.attendance.find(x=>x.id===id);showModal(`<h3>Edytuj wpis</h3><div class="form-row"><div class="col"><input id="att_date" type="date" value="${a.date}"/></div><div class="col"><input id="att_time" type="time" value="${a.time}"/></div></div><input id="att_sub" value="${a.subject}" style="margin-bottom:8px"/><select id="att_status"><option ${a.status==='Obecny'?'selected':''}>Obecny</option><option ${a.status==='Nieobecny'?'selected':''}>Nieobecny</option><option ${a.status==='Spóźniony'?'selected':''}>Spóźniony</option></select><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn" onclick="saveAttendance(${id})">Zapisz</button><button class="btn alt" onclick="closeModal()">Anuluj</button></div>`)}
+    function saveAttendance(id){const a=state.attendance.find(x=>x.id===id);a.date=document.getElementById('att_date').value;a.time=document.getElementById('att_time').value;a.subject=document.getElementById('att_sub').value;a.status=document.getElementById('att_status').value;save();renderTab('frekwencja');closeModal()}
+    function deleteAttendance(id){if(confirm('Usuń wpis?')){state.attendance=state.attendance.filter(x=>x.id!==id);save();renderTab('frekwencja')}}
+
+    // Notes CRUD
+    function openAddNote(){showModal(`<h3>Dodaj uwagę</h3><textarea id="noteText"></textarea><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="addNote()">Dodaj</button><button class="btn alt" onclick="closeModal()">Anuluj</button></div>`)}
+    function addNote(){const v=document.getElementById('noteText').value.trim();if(v){state.notes.push({id:Date.now(),text:v});save();renderTab('uwagi');closeModal()}}
+    function openEditNote(id){const n=state.notes.find(x=>x.id===id);showModal(`<h3>Edytuj uwagę</h3><textarea id="noteText">${n.text}</textarea><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="saveNote(${id})">Zapisz</button><button class="btn alt" onclick="closeModal()">Anuluj</button></div>`)}
+    function saveNote(id){const n=state.notes.find(x=>x.id===id);n.text=document.getElementById('noteText').value;save();renderTab('uwagi');closeModal()}
+    function deleteNote(id){if(confirm('Usuń uwagę?')){state.notes=state.notes.filter(x=>x.id!==id);save();renderTab('uwagi')}}
+
+    // Books CRUD
+    function openAddBook(){showModal(`<h3>Dodaj podręcznik</h3><input id="b_title" placeholder="Tytuł"/><input id="b_author" placeholder="Autor"/><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="addBook()">Dodaj</button><button class="btn alt" onclick="closeModal()">Anuluj</button></div>`)}
+    function addBook(){const t=document.getElementById('b_title').value.trim();const a=document.getElementById('b_author').value.trim();if(t){state.books.push({id:Date.now(),title:t,author:a});save();renderTab('podreczniki');closeModal()}}
+    function deleteBook(id){if(confirm('Usuń podręcznik?')){state.books=state.books.filter(x=>x.id!==id);save();renderTab('podreczniki')}}
+
+    // Teacher management
+    function removeTeacher(i){if(confirm('Usuń nauczyciela?')){state.teachers.splice(i,1);save();renderTeachers()}}
+
+    // misc
+    function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='dziennik_kosmos_export.json';a.click();URL.revokeObjectURL(url)}
+    function resetDemo(){if(confirm('Przywrócić domyślne (puste) dane?')){localStorage.removeItem(KEY);state=JSON.parse(JSON.stringify(demo));save();applyGlobal();renderCurrentTab();}}
+
+    // helpers for opening edits from lists
+    function openEditAnnouncement(id){const a=state.announcements.find(x=>x.id===id);openEditAnnouncementModal(a)}
+    function openEditAnnouncementModal(a){showModal(`<h3>Edytuj ogłoszenie</h3><textarea id="annText">${a.text}</textarea><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="saveAnnouncement(${a.id})">Zapisz</button><button class="btn alt" onclick="closeModal()">Anuluj</button></div>`)}
+
+    // ensure apply
+    applyGlobal();
+
+    // expose for debug
+    window.state=state;window.saveState=save;window.closeModal=closeModal;
+
+    // close modal on background click
+    document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+  </script>
+</body>
+</html>
